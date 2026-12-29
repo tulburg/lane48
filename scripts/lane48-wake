@@ -1,0 +1,54 @@
+#!/bin/sh
+# S-13 v2: Spill runs this to wake a Lane48 session when you act on its board:
+#
+#   lane48-wake spill SESSION /path/to/Lane48.app
+#
+# The message comes in SPILL_MESSAGE and its id in SPILL_WAKE_ID. This leaves it in Lane48's inbox
+# folder, starts that Lane48 (the copy the session runs in, never another build) in the background
+# when it is quit, and exits 0 only once Lane48 has taken it. It exits 66 when Lane48 has no such
+# session; any other exit lets Spill try again, and Lane48 ignores a message it already has.
+#
+# For tests: LANE48_HOME (its data folder), LANE48_START (a command run instead of starting Lane48)
+# and LANE48_WAIT (seconds to wait for Lane48, default 90).
+set -u
+
+home=${LANE48_HOME:-"$HOME/Library/Application Support/dev.lane48.app"}
+inbox="$home/inbox"
+
+# Starts Lane48 (the app in $app) when it is quit, and waits until it has taken $file.
+hand_over() {
+  if [ -n "${LANE48_START:-}" ]; then
+    sh -c "$LANE48_START" &
+  elif ! /usr/bin/pgrep -qf "$app/Contents/MacOS/"; then
+    /usr/bin/open -g "$app" || exit 69
+  fi
+  waited=0
+  while [ -e "$file" ]; do
+    if [ "$waited" -ge "${LANE48_WAIT:-90}" ]; then
+      echo "lane48-wake: Lane48 did not take the $1 within ${LANE48_WAIT:-90} s" >&2
+      exit 75
+    fi
+    sleep 1
+    waited=$((waited + 1))
+  done
+}
+
+if [ "${1:-}" = spill ] && [ $# -eq 3 ]; then
+  session=$2 app=$3 id=${SPILL_WAKE_ID:-}
+  case $session in '' | *[!A-Za-z0-9-]*) echo "lane48-wake: that is not a Lane48 session" >&2; exit 64 ;; esac
+  case $id in '' | *[!A-Za-z0-9-]*) echo "lane48-wake: SPILL_WAKE_ID must be letters, digits and dashes" >&2; exit 64 ;; esac
+  [ -n "${SPILL_MESSAGE:-}" ] || { echo "lane48-wake: SPILL_MESSAGE is empty" >&2; exit 64; }
+  case $app in /*.app) [ -d "$app" ] ;; *) false ;; esac || { echo "lane48-wake: the third argument must be Lane48's app" >&2; exit 64; }
+  known() { [ -f "$home/sessions/$session.json" ] || { echo "lane48-wake: Lane48 has no session $session; it may have been deleted" >&2; exit 66; }; }
+  known
+  mkdir -p "$inbox" || exit 73
+  file="$inbox/$session~$id.wake"
+  tmp="$inbox/.$session~$id.$$"
+  (umask 077; printf '%s' "$SPILL_MESSAGE" > "$tmp") && mv -f "$tmp" "$file" || { rm -f "$tmp"; exit 73; }
+  hand_over message
+  known # deleted while this waited: nothing ran
+  exit 0
+fi
+
+echo "lane48-wake: expected: lane48-wake spill SESSION /path/to/Lane48.app" >&2
+exit 64

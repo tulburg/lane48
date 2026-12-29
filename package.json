@@ -1,0 +1,16 @@
+{
+  "name": "lane48",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "app": "./scripts/app.sh",
+    "test": "bun test ./test",
+    "measure": "./scripts/measure.sh",
+    "suite": "./scripts/measure.sh suite"
+  },
+  "dependencies": {
+    "@anthropic-ai/sandbox-runtime": "0.0.84",
+    "sh-ast": "0.12.0"
+  }
+}

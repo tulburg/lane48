@@ -1,0 +1,13 @@
+{
+  "identifier": "default",
+  "description": "The Lane48 window: drag it by its header, choose a session's folder, and show a count on the Dock icon.",
+  "windows": [
+    "main"
+  ],
+  "permissions": [
+    "core:default",
+    "core:window:allow-start-dragging",
+    "dialog:allow-open",
+    "core:window:allow-set-badge-count"
+  ]
+}

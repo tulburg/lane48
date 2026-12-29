@@ -1,0 +1,258 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="color-scheme" content="light dark" />
+    <title>Lane48</title>
+    <link rel="stylesheet" href="vendor/richtext.css" />
+    <link rel="stylesheet" href="style.css" />
+    <script type="module" src="app.js"></script>
+  </head>
+  <body>
+    <div id="shell" hidden>
+      <aside class="sidebar" aria-label="Sessions">
+        <header class="bar" data-tauri-drag-region></header>
+        <button type="button" class="new body-5" id="new">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
+          New session
+        </button>
+        <nav aria-label="Session list"><ul id="sessions"></ul></nav>
+        <button type="button" class="quiet app-settings caption-4" data-open-settings>Settings</button>
+        <p class="notes-off caption-4" id="notes-off" hidden>Notifications are off for Lane48, so you will not hear when a session finishes. <button type="button" class="quiet caption-4" id="notes-on">Turn on in System Settings</button></p>
+      </aside>
+      <main class="chat">
+        <header class="bar head" data-tauri-drag-region>
+          <h1 class="title-4" id="title" data-tauri-drag-region></h1>
+          <input class="title-4" id="name" aria-label="Session name" maxlength="120" autocomplete="off" hidden />
+          <button type="button" class="quiet folder caption-5 mono" id="folder"></button>
+          <span class="spacer" data-tauri-drag-region></span>
+          <button type="button" class="pick caption-4" id="activity" aria-controls="panel" aria-expanded="false" hidden>
+            <span class="live" aria-hidden="true"></span>
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12h4l3-8 4 16 3-8h4"/></svg>
+            <span></span>
+          </button>
+          <button type="button" class="quiet more" id="more" aria-haspopup="menu" aria-controls="menu" aria-label="Session actions" title="Session actions">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="5" cy="12" r="1"/><circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/></svg>
+          </button>
+        </header>
+        <div class="menu" id="menu" role="menu" aria-label="Session actions" hidden>
+          <button type="button" class="body-6" role="menuitem" id="plan-open">Schedule a message</button>
+          <button type="button" class="body-6" role="menuitem" id="text-open">Text this session</button>
+          <button type="button" class="body-6" role="menuitemcheckbox" id="web" hidden>Web access</button>
+          <button type="button" class="body-6" role="menuitem" id="mute"></button>
+          <button type="button" class="body-6" role="menuitem" id="rename">Rename</button>
+          <button type="button" class="body-6 danger" role="menuitem" id="delete">Delete</button>
+        </div>
+        <div class="scroll" id="scroll" tabindex="0" aria-label="Messages">
+          <p class="body-6 muted start" id="start"></p>
+          <div class="items" id="items"></div>
+          <p class="working caption-4 muted" id="working" role="status" hidden><span class="ring" aria-hidden="true"></span><span></span></p>
+        </div>
+        <p class="problem body-6" id="missing" hidden></p>
+        <p class="problem body-6" id="engine-problem" hidden><span></span> <button type="button" class="quiet button-sm" id="retry">Try again</button></p>
+        <p class="editing caption-4" id="editing" hidden>Editing your last message. Sending replaces it and the reply after it. <button type="button" class="quiet caption-4" id="edit-cancel">Cancel</button></p>
+        <div class="dock" id="dock" hidden></div>
+        <div class="queue-strip" id="queue-strip" hidden>
+          <div class="queue-state caption-4 muted" id="queue-state" hidden>
+            <span id="queue-reason"></span>
+            <button type="button" class="quiet caption-4" id="queue-resume" hidden>Resume</button>
+            <button type="button" class="quiet caption-4" id="queue-cancel-edit" hidden>Cancel edit</button>
+          </div>
+          <ul class="queue-list" id="queue-list" aria-label="Queued messages" hidden></ul>
+        </div>
+        <form class="composer" id="composer">
+          <div class="field">
+            <ul class="chips" id="chips" aria-label="Attached files" hidden></ul>
+            <div id="text" class="editor"></div>
+          </div>
+          <ul id="picker" class="picker body-6" role="listbox" aria-label="Suggestions" hidden></ul>
+          <div class="tools">
+            <button type="button" class="icon" id="attach" aria-label="Attach files" title="Attach files">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 11l-8.5 8.5a5 5 0 0 1-7-7L14 4a3.5 3.5 0 0 1 5 5l-8.5 8.5a2 2 0 0 1-3-3L15 7"/></svg>
+            </button>
+            <label class="pick caption-4" title="Model for this session">
+              <span class="shown"></span><select id="using" aria-label="Model for this session" hidden></select>
+            </label>
+            <!-- S-28: how much of the model's context window this session is using. Beside the
+                 model name, not inside the chip, so it still has a place when a choice of one
+                 hides the chip. -->
+            <span class="fill caption-4" id="fill" role="img" hidden>
+              <svg viewBox="0 0 14 14" aria-hidden="true"><circle class="track" cx="7" cy="7" r="6"/><circle class="arc" cx="7" cy="7" r="6"/></svg>
+              <span class="fill-words"></span>
+            </span>
+            <label class="pick caption-4" title="How hard the model thinks on the next turn">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5a3 3 0 0 0-5.8-1A3 3 0 0 0 4 9a3 3 0 0 0 1 5.5A3 3 0 0 0 9 19a3 3 0 0 0 3-1.5"/><path d="M12 5a3 3 0 0 1 5.8-1A3 3 0 0 1 20 9a3 3 0 0 1-1 5.5A3 3 0 0 1 15 19a3 3 0 0 1-3-1.5V5"/></svg>
+              <span class="shown"></span><select id="effort" aria-label="Reasoning effort for the next turn" hidden></select>
+            </label>
+            <button type="button" class="pick caption-4" id="auto" aria-pressed="false" hidden>
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l7 3v5c0 4.5-3 8-7 10-4-2-7-5.5-7-10V6z"/><path d="M9 12l2 2 4-4"/></svg>
+              <span>Auto</span>
+            </button>
+            <label class="pick caption-4" id="skill-select-wrap" title="Skill for this message" hidden>
+              <span class="shown">Skill</span><select id="skill-select" aria-label="Skill for this message"></select>
+            </label>
+            <span class="grow"></span>
+            <button type="submit" class="icon send" id="send" aria-label="Send" title="Send (Enter)">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 19V5M5 12l7-7 7 7"/></svg>
+            </button>
+            <button type="button" class="icon stop" id="stop" aria-label="Stop" title="Stop" hidden>
+              <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="6" y="6" width="12" height="12" rx="2"/></svg>
+            </button>
+          </div>
+        </form>
+      </main>
+      <aside class="panel" id="panel" aria-label="Activity" hidden>
+        <header class="bar panel-head" data-tauri-drag-region>
+          <h2 class="title-4" data-tauri-drag-region>Activity</h2>
+          <button type="button" class="icon" id="panel-close" aria-label="Close Activity" title="Close (Esc)">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>
+          </button>
+        </header>
+        <div class="panel-list" id="act-list"></div>
+        <section class="act-detail" id="act-detail" hidden>
+          <div class="act-detail-head">
+            <h3 class="body-5" id="act-title"></h3>
+            <button type="button" class="quiet caption-4" id="act-copy">Copy</button>
+            <button type="button" class="quiet caption-4" id="act-show">Show in chat</button>
+          </div>
+          <pre class="act-out" id="act-out" tabindex="0"></pre>
+        </section>
+      </aside>
+    </div>
+    <div id="empty" hidden>
+      <header class="bar" data-tauri-drag-region></header>
+      <main class="welcome">
+        <h1 class="heading-5">Start a session in a folder</h1>
+        <p class="body-6 muted">The agent works in the folder you choose. You can run several sessions side by side.</p>
+        <button type="button" class="send button-md" id="first">Choose a folder</button>
+      </main>
+    </div>
+    <dialog id="confirm" aria-labelledby="ask">
+      <h2 class="title-3" id="ask"></h2>
+      <p class="body-6 muted">Its messages are removed for good. The folder and its files stay as they are.</p>
+      <form method="dialog">
+        <button class="quiet button-sm" value="keep">Keep it</button>
+        <button class="stop button-sm" value="delete">Delete session</button>
+      </form>
+    </dialog>
+    <dialog id="plan" class="plan" aria-labelledby="plan-title">
+      <h2 class="title-3" id="plan-title">Schedules</h2>
+      <ul class="plans" id="plans"></ul>
+      <form id="plan-form">
+        <label class="caption-4 muted" for="plan-when">When</label>
+        <input class="body-6" id="plan-when" placeholder="every weekday at 9:00" autocomplete="off" spellcheck="false" />
+        <p class="caption-5 hint" id="plan-hint" hidden></p>
+        <label class="caption-4 muted" for="plan-message">Message to send</label>
+        <textarea class="body-6" id="plan-message" rows="3" placeholder="Check the build and fix what fails"></textarea>
+        <label class="caption-5 muted wait" for="plan-wait">Stop if an approval waits <input class="caption-5" id="plan-wait" type="number" min="1" max="1440" value="30" /> minutes</label>
+        <button type="button" class="quiet button-sm wake" id="wake" hidden>Wake this Mac for schedules</button>
+        <div class="actions">
+          <button type="button" class="quiet button-sm" id="plan-close">Close</button>
+          <button type="submit" class="send button-sm" id="plan-save" disabled>Add</button>
+        </div>
+      </form>
+    </dialog>
+    <dialog id="texting" class="plan texting" aria-labelledby="texting-title">
+      <h2 class="title-3" id="texting-title">Text this session</h2>
+      <p class="body-6 muted" id="texting-about"></p>
+      <form id="texting-form">
+        <div class="setup" id="text-setup">
+          <label class="caption-4 muted" for="text-code">Code to text</label>
+          <input class="body-6" id="text-code" maxlength="12" autocomplete="off" spellcheck="false" autocapitalize="off" />
+          <label class="caption-4 muted" for="text-handle">Your phone number or Apple ID</label>
+          <input class="body-6" id="text-handle" maxlength="80" autocomplete="off" spellcheck="false" autocapitalize="off" placeholder="Only your texts are read" />
+        </div>
+        <label class="check body-6"><input type="checkbox" id="text-login" /> Open Lane48 at login, to answer after a restart</label>
+        <p class="caption-5 hint" id="text-hint" hidden></p>
+        <div class="actions">
+          <button type="button" class="quiet button-sm" id="texting-close">Close</button>
+          <button type="button" class="stop button-sm" id="text-off" hidden>Stop texts</button>
+          <button type="submit" class="send button-sm" id="text-on">Turn on</button>
+        </div>
+      </form>
+    </dialog>
+    <dialog id="settings" class="plan app-settings-dialog" aria-labelledby="settings-title">
+      <div class="settings-frame">
+      <aside class="settings-sidebar">
+        <header class="settings-head">
+          <h2 class="caption-4 muted" id="settings-title">Settings</h2>
+          <button type="button" class="quiet caption-4" aria-label="Close settings" id="settings-close">Close</button>
+        </header>
+        <nav class="settings-tabs" aria-label="Settings sections">
+          <button type="button" class="pick caption-4" data-settings-tab="model" data-settings-icon="brain" aria-controls="settings-model" aria-pressed="false">Model</button>
+          <button type="button" class="pick caption-4" data-settings-tab="auto" data-settings-icon="shield" aria-controls="settings-auto" aria-pressed="false">Auto mode</button>
+          <button type="button" class="pick caption-4" data-settings-tab="connections" data-settings-icon="plug" aria-controls="settings-connections" aria-pressed="true">Connections</button>
+          <button type="button" class="pick caption-4" data-settings-tab="skills" data-settings-icon="book" aria-controls="settings-skills" aria-pressed="false">Skills</button>
+          <button type="button" class="pick caption-4" data-settings-tab="notifications" data-settings-icon="clock" aria-controls="settings-notifications" aria-pressed="false">Notifications</button>
+        </nav>
+      </aside>
+      <div class="settings-content">
+      <section id="settings-model" aria-labelledby="settings-model-title" hidden>
+        <h3 id="settings-model-title" class="title-4">Model</h3>
+        <label class="caption-4" for="settings-model-pick">Model for new sessions</label>
+        <select id="settings-model-pick" class="pick caption-4"></select>
+      </section>
+      <section id="settings-auto" aria-labelledby="settings-auto-title" hidden>
+        <h3 id="settings-auto-title" class="title-4">Auto mode</h3>
+        <p class="caption-4 muted">Safe commands can run automatically. Other commands ask first.</p>
+        <button type="button" id="settings-auto-pick" class="quiet button-sm"></button>
+        <div id="allowed" class="allowed" hidden>
+          <h4 class="caption-4">Always allowed</h4>
+          <ul id="allowed-list" class="connections"></ul>
+          <p id="allowed-note" class="caption-4" role="status" hidden></p>
+        </div>
+      </section>
+      <section id="settings-notifications" aria-labelledby="settings-notifications-title" hidden>
+        <h3 id="settings-notifications-title" class="title-4">Notifications</h3>
+        <button type="button" id="settings-system-notifications" class="quiet button-sm">Open System Settings</button>
+      </section>
+      <section id="settings-connections" aria-labelledby="mcp-title">
+        <h3 id="mcp-title" class="title-4">Connections</h3>
+        <p class="caption-4 muted">Connect a local MCP program. Test lists its tools. Each tool call asks for approval.</p>
+        <ul id="mcp-list" class="connections"></ul>
+        <button type="button" class="quiet button-sm" id="mcp-add">Add a connection</button>
+        <p class="settings-help caption-5 muted">Test starts the program and lists its tools. Calls always ask for approval.</p>
+        <p id="mcp-note" class="caption-4 muted settings-message" role="status"></p>
+        <form id="mcp-form" hidden>
+          <label for="mcp-name" class="caption-4">Name</label>
+          <input id="mcp-name" required maxlength="64" autocomplete="off" />
+          <label for="mcp-program" class="caption-4">Program</label>
+          <input id="mcp-program" required autocomplete="off" spellcheck="false" />
+          <label for="mcp-args" class="caption-4">Arguments, one per line</label>
+          <textarea id="mcp-args" rows="3" autocomplete="off" spellcheck="false"></textarea>
+          <div class="actions">
+            <button type="button" class="quiet button-sm" id="mcp-cancel">Cancel</button>
+            <button type="submit" class="send button-sm" id="mcp-save">Save connection</button>
+          </div>
+        </form>
+      </section>
+      <section id="settings-skills" aria-labelledby="skills-title" hidden>
+        <h3 id="skills-title" class="title-4">Skills</h3>
+        <p class="caption-4 muted">Install instructions from a local folder and choose a skill in the composer for a turn.</p>
+        <ul id="skills-list" class="connections"></ul>
+        <div id="skills-result" class="settings-result caption-4" hidden>
+          <p id="skills-note" role="status"></p>
+          <button type="button" class="quiet caption-4" id="skills-dismiss">Dismiss</button>
+        </div>
+        <button type="button" class="quiet button-sm" id="skills-add">Add from a folder</button>
+        <p class="settings-help caption-5 muted">Pick a skill for one turn in the composer. Scripts require a separate tool call, with the session’s usual permissions.</p>
+      </section>
+      </div>
+      </div>
+    </dialog>
+    <dialog id="find" class="find" aria-label="Search">
+      <input class="body-5" id="find-q" type="search" autocomplete="off" spellcheck="false" role="combobox" aria-controls="find-results" aria-expanded="true" />
+      <ul class="found" id="find-results" role="listbox" aria-label="Results"></ul>
+    </dialog>
+    <dialog id="sure" aria-labelledby="sure-title">
+      <h2 class="title-3" id="sure-title"></h2>
+      <p class="body-6 muted" id="sure-body"></p>
+      <form method="dialog">
+        <button class="quiet button-sm" value="cancel">Cancel</button>
+        <button class="send button-sm" value="ok" id="sure-ok"></button>
+      </form>
+    </dialog>
+    <p class="notice caption-4" id="notice" role="alert" hidden></p>
+  </body>
+</html>

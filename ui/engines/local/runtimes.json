@@ -1,0 +1,50 @@
+{
+  "use": "omlx",
+  "omlx": {
+    "name": "oMLX",
+    "model": "Qwen4-35B-A3B-oQ4e-mtp",
+    "models": {
+      "Qwen4-35B-A3B-oQ4e-mtp": {
+        "label": "Qwen4 35B",
+        "maker": "Alibaba's Qwen team",
+        "options": {
+          "temperature": 0.6,
+          "top_p": 0.95,
+          "top_k": 20
+        },
+        "settings": "n-gram table on SSD, 64K context, Lightning MTP on, SSD prompt cache not limited, temperature 0.6 (S-12)",
+        "images": true,
+        "effort": true
+      },
+      "Muse-Glimmer-1.5-30B-oQ4e": {
+        "label": "Muse Glimmer 1.5",
+        "maker": "Meta",
+        "options": {
+          "temperature": 1.0,
+          "top_p": 0.95,
+          "top_k": 64
+        },
+        "settings": "oQ4e from avi0n (D-32), sampling from its generation_config.json, 64K context (S-30)",
+        "images": true,
+        "effort": true,
+        "efforts": {
+          "off": "low"
+        }
+      }
+    },
+    "url": "http://127.0.0.1:8000/v1",
+    "start": "Open oMLX and start its server, or quit it so Lane48 can start its own.",
+    "version": "0.8.5",
+    "server": {
+      "command": "/Applications/oMLX.app/Contents/MacOS/omlx-cli",
+      "args": [
+        "serve",
+        "--host",
+        "127.0.0.1",
+        "--port",
+        "8000"
+      ],
+      "startSeconds": 300
+    }
+  }
+}

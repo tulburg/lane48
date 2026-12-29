@@ -1,0 +1,21 @@
+.DS_Store
+node_modules
+src-tauri/target
+src-tauri/gen
+
+# Records written by the measuring scripts
+results/*
+!results/.gitkeep
+
+# Models stay out of the repository
+*.safetensors
+*.gguf
+*.bin
+*.mlx
+models/
+
+# Local settings and keys
+.env*
+*.pem
+*.key
+*.p12
