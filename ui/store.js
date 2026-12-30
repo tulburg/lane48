@@ -31,8 +31,8 @@ function fillOf(value) {
     : null;
 }
 
-function saved({ id, title, named, folder, created, status, items, draft, attachments, unread, muted, schedules, texting, texts, wakes, woken, web, effort, auto, autoChosen, context, fill, draftSkill, queue, queueHold, queueEdit, model, titleTries }) {
-  return JSON.stringify({ format: FORMAT, id, title, named, folder, created, status, items, draft, attachments, unread, muted, schedules, texting, texts, wakes, woken, web, effort, auto, autoChosen, context, fill, draftSkill, queue, queueHold, queueEdit, model, titleTries });
+function saved({ id, title, named, folder, created, status, items, draft, attachments, unread, muted, schedules, texting, texts, wakes, woken, web, browser, effort, auto, autoChosen, context, fill, draftSkill, queue, queueHold, queueEdit, model, titleTries }) {
+  return JSON.stringify({ format: FORMAT, id, title, named, folder, created, status, items, draft, attachments, unread, muted, schedules, texting, texts, wakes, woken, web, browser, effort, auto, autoChosen, context, fill, draftSkill, queue, queueHold, queueEdit, model, titleTries });
 }
 
 // A saved session as it was, except that a turn cut off by the app closing is over.
@@ -48,6 +48,7 @@ function restored(text) {
   session.titleTries = Number.isInteger(s.titleTries) ? s.titleTries : 0; // sessions from before S-22 keep their titles
   session.draftSkill = typeof s.draftSkill?.name === "string" ? s.draftSkill : null;
   session.web = s.web !== false;
+  session.browser = s.browser !== false; // S-34
   // The summary that stands in for the earliest messages when the model is asked (S-28).
   if (typeof s.context?.summary === "string" && Number.isInteger(s.context.covers)) session.context = s.context;
   // How much of the model's window this session was using when it last asked (S-28). The ring is
@@ -512,7 +513,7 @@ export function createStore({ runTurn, identity = () => ({ engine: null, model: 
     try {
       turn.signal.throwIfAborted();
       const skill = session.items.findLast((item) => item.type === "user")?.skill?.name;
-      await runTurn({ ...(skill && { skill }), session: id, folder: session.folder, messages: history.slice(base), ...(kept && { summary: kept.summary }), signal: turn.signal, web: session.web !== false, effort: session.effort, auto: session.auto === true, ...(session.model && { model: session.model.id }) }, emit);
+      await runTurn({ ...(skill && { skill }), session: id, folder: session.folder, messages: history.slice(base), ...(kept && { summary: kept.summary }), signal: turn.signal, web: session.web !== false, browser: session.browser !== false, effort: session.effort, auto: session.auto === true, ...(session.model && { model: session.model.id }) }, emit);
     } catch (e) {
       emit({ type: "error", message: e?.message || String(e) });
     }
@@ -580,6 +581,7 @@ export function createStore({ runTurn, identity = () => ({ engine: null, model: 
     if (!from || index < 0 || index >= from.items.length) return null;
     const copy = create(from.folder);
     copy.web = from.web;
+    copy.browser = from.browser;
     copy.items = structuredClone(from.items.slice(0, index + 1));
     closeTools(copy);
     quitBackground(copy, "Runs in the session this came from"); // its process stays with the original
@@ -862,6 +864,7 @@ export function createStore({ runTurn, identity = () => ({ engine: null, model: 
     setUnread: (id, value) => mark(id, "unread", value),
     setMuted: (id, value) => mark(id, "muted", value),
     setWeb: (id, value) => mark(id, "web", value),
+    setBrowser: (id, value) => mark(id, "browser", value),
     setEffort: (id, value) => { if (isEffort(value)) mark(id, "effort", value); },
     // { id, label } of the model for this session's next turns, or null for the default (S-30).
     setModel: (id, model) => mark(id, "model", model?.id ? { id: model.id, label: String(model.label ?? model.id) } : null),

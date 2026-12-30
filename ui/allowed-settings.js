@@ -12,7 +12,7 @@ export function setupAllowed({ request, make, icon }) {
     list.replaceChildren(...entries.map((entry) => {
       const row = make("li", "connection");
       const copy = make("div", "connection-copy");
-      const folder = make("p", "caption-5 muted", `in ${entry.folder.split("/").at(-1) || entry.folder}`);
+      const folder = make("p", "caption-5 muted", `${entry.kind === "browser" ? "Browser, in" : "in"} ${entry.folder.split("/").at(-1) || entry.folder}`);
       folder.title = entry.folder;
       copy.append(make("h3", "body-5", entry.name), folder);
       const remove = make("button", "quiet button-sm", "Remove");
@@ -28,7 +28,7 @@ export function setupAllowed({ request, make, icon }) {
           note.hidden = false;
         }
       });
-      row.append(icon(entry.kind === "sites" ? "globe" : "term"), copy, remove);
+      row.append(icon(entry.kind === "commands" ? "term" : "globe"), copy, remove);
       return row;
     }));
   }

@@ -8,11 +8,13 @@ export async function createEngine({ startProcess }) {
   const asks = new Map(); // id -> { resolve, reject }
   const turns = new Map(); // id -> { emit, resolve, reject }
   let watcher = () => {}; // told when the model server's state changes, or the process ended
+  let browserSeen = () => {}; // told when Chrome connects or goes (S-34)
   let listener = () => {}; // told of background processes and fired watches (S-14)
 
   function onLine(line) {
     const m = JSON.parse(line);
     if (m.health) return watcher(m.health);
+    if (m.browser) return browserSeen(m.browser);
     if (m.background || m.watch) return listener(m);
     if (m.reply) {
       const ask = asks.get(m.reply);
@@ -72,6 +74,11 @@ export async function createEngine({ startProcess }) {
     // and a deleted session's processes are stopped.
     listen(f) {
       listener = f;
+    },
+    // Whether Chrome is connected, and the folder to load in it (S-34).
+    watchBrowser(f) {
+      browserSeen = f;
+      ask("browser").then(f, () => {});
     },
     stopBackground: (id) => start().then(() => post({ type: "background-stop", id })),
     stopHelper: (id) => start().then(() => post({ type: "helper-stop", id })),

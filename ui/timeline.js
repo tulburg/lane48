@@ -67,7 +67,7 @@ function addActivity(entries, items, from, end, lastTool) {
   }
 }
 
-const VERB = { read: "Read", change: "Edited", command: "Ran", background: "Started", stop: "Stopped", watch: "Set a watch on", helper: "Delegated", "search-web": "Searched the web for", page: "Opened", compact: "Compacted" };
+const VERB = { read: "Read", change: "Edited", command: "Ran", background: "Started", stop: "Stopped", watch: "Set a watch on", helper: "Delegated", "search-web": "Searched the web for", page: "Opened", browser: "Browser:", compact: "Compacted" };
 
 // "Read src/retry.js": the turn line while it holds one step.
 export function stepWords(step) {
@@ -86,6 +86,7 @@ const COUNT = {
   mcp: (n) => `called ${n} MCP ${n === 1 ? "tool" : "tools"}`,
   "search-web": (n) => (n === 1 ? "searched the web" : `searched the web ${n} times`),
   page: (n) => `opened ${n} ${n === 1 ? "page" : "pages"}`,
+  browser: (n) => `took ${n} browser ${n === 1 ? "step" : "steps"}`,
   compact: (n) => (n === 1 ? "compacted earlier work" : `compacted earlier work ${n} times`),
 };
 

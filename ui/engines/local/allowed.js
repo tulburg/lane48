@@ -1,9 +1,10 @@
 // What you chose to always allow in a folder (S-33): sites its commands may reach, and commands that
-// may run outside the sandbox. Kept in allowed.json as { folder: { sites: [], commands: [] } }.
+// may run outside the sandbox, and sites the browser may work on (S-34). Kept in allowed.json as
+// { folder: { sites: [], commands: [], browser: [] } }.
 
 import { readFileSync, renameSync, writeFileSync } from "node:fs";
 
-const KINDS = ["sites", "commands"];
+const KINDS = ["sites", "commands", "browser"];
 
 export function createAllowed(path) {
   let folders = {};
@@ -31,7 +32,7 @@ export function createAllowed(path) {
     add(folder, kind, name) {
       if (has(folder, kind, name)) return;
       const next = structuredClone(folders);
-      next[folder] ??= { sites: [], commands: [] };
+      next[folder] ??= Object.fromEntries(KINDS.map((k) => [k, []]));
       next[folder][kind].push(name);
       save(next);
     },

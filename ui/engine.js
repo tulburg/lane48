@@ -29,7 +29,7 @@ const loadByName = async (name) => {
   return (await import(`./engines/${name}/engine.js`)).createEngine({ startProcess: processStarter(name) });
 };
 
-export function createHost({ readSettings, loadEngine = loadByName, onChange = () => {}, onNews = () => {}, model: preferred = null }) {
+export function createHost({ readSettings, loadEngine = loadByName, onChange = () => {}, onNews = () => {}, onBrowser = () => {}, model: preferred = null }) {
   let engine = null;
   let chosen = preferred;
   let state = { ok: false, reason: "Starting the engine…", engine: null, model: null };
@@ -51,6 +51,7 @@ export function createHost({ readSettings, loadEngine = loadByName, onChange = (
         name = (await readSettings()).engine;
         engine = await loadEngine(name);
         engine.watch?.(() => check()); // the engine says when its model server changes (S-4 v4)
+        engine.watchBrowser?.(onBrowser); // whether Chrome is connected (S-34)
         engine.listen?.(onNews); // background processes and watches (S-14)
       } catch (e) {
         return set({ ok: false, reason: `The engine ${name ? `"${name}" ` : ""}could not be loaded. ${e?.message ?? e}` });

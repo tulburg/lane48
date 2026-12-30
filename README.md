@@ -11,6 +11,7 @@ This is early, personal software. It has only been run on one Mac (Apple M2 Max,
 - **Background processes and helpers** you can watch and stop.
 - **Long sessions**: earlier work is summarized before the model's context window fills up.
 - **MCP servers**, web search and page reading.
+- **Browser use** in your own Chrome, in tabs of its own. It asks once per site and again before every step with consequences. See `docs/browser.md`.
 - **Schedules** that send a message at a time you choose, and **texting** a session from your phone through Messages.
 
 ## What you need
@@ -21,6 +22,7 @@ This is early, personal software. It has only been run on one Mac (Apple M2 Max,
 - [oMLX](https://github.com/jundot/omlx) in your Applications folder. It serves the models. Tested with 0.8.5.
 - At least one model. See below.
 - Optional: [imsg](https://github.com/steipete/imsg), only for texting.
+- Optional: Google Chrome, only for browser use. Choose Connect Chrome in a session's menu to load the extension.
 
 ## Add a model
 
@@ -42,7 +44,7 @@ bun install --frozen-lockfile
 
 This builds `src-tauri/target/release/Lane48.app` and opens it. Lane48 starts oMLX by itself when it is not running. The app runs its engine from this folder, so keep the folder where it is.
 
-`bun run test` runs the tests. No model is needed for them.
+`bun run test` runs the tests. No model is needed for them. The browser tests start a throwaway Chrome.
 
 To look around without a model, set `"engine": "fake"` in `ui/settings.json` and build again. Then send `/run`, `/ask`, `/fail` or `/crash` to see an approval, a question, a failed turn or a stopped engine.
 
@@ -50,6 +52,7 @@ To look around without a model, set `"engine": "fake"` in `ui/settings.json` and
 
 - Sessions are saved on your Mac in `~/Library/Application Support/dev.lane48.app/sessions`, one file each.
 - The sandbox limits what commands can do. It is not a guarantee, so use a folder you have a backup of.
+- Browser use with a local model makes mistakes. In the last full practice run it got 59 of 60 tasks right. Read each approval before you allow it, and do not rely on it where a wrong step would matter.
 - A schedule that comes due while Lane48 is quit can fail when it opens again. Closing the window is fine.
 
 ## Where things are
@@ -57,6 +60,7 @@ To look around without a model, set `"engine": "fake"` in `ui/settings.json` and
 - `ui/` is the window: plain HTML, CSS and JavaScript, with no build step.
 - `ui/engines/` holds the engines, and `ui/settings.json` names the one in use. `docs/engine.md` describes the interface.
 - `src-tauri/` is the native app around it.
+- `extension/` is the small Chrome extension for browser use.
 - `bench/` measures speed and runs the task suite against a model server.
 
 Notes in the code and docs such as S-13 or D-6 point to the private board where the specs and decisions are kept. The raw records the docs name under `results/` are not included.

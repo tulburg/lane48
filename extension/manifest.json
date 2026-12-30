@@ -1,0 +1,10 @@
+{
+  "manifest_version": 3,
+  "name": "Lane48",
+  "version": "1.0.0",
+  "description": "Lets Lane48 on this Mac work in its own tabs. It gets nothing from your other tabs.",
+  "minimum_chrome_version": "125",
+  "permissions": ["debugger", "tabGroups", "webNavigation", "alarms", "storage"],
+  "background": { "service_worker": "background.js", "type": "module" },
+  "action": { "default_title": "Hand this tab to Lane48" }
+}

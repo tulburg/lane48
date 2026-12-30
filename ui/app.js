@@ -22,7 +22,13 @@ import { createEditor } from "./vendor/richtext.js";
 const $ = (id) => document.getElementById(id);
 $("effort").replaceChildren(...Object.entries(EFFORTS).map(([id, name]) => new Option(name, id)));
 const invoke = (command, args) => window.__TAURI__.core.invoke(command, args);
+let chrome = null; // { connected, loaded, dir }, once the engine has said (S-34)
 const host = createHost({
+  onBrowser(state) {
+    if (state.connected) $("chrome").close();
+    chrome = state;
+    if (store.selected) drawComposer();
+  },
   readSettings: async () => (await fetch("settings.json")).json(),
   model: localStorage.getItem("lane48.model"),
   onChange: (state) => {
@@ -90,7 +96,7 @@ $("settings-system-notifications").addEventListener("click", () => invoke("open_
 // Only a status that asks for something has words; a running session shows motion instead.
 const STATUS = { idle: "", running: "", waiting: "Needs you", failed: "Failed" };
 const SAID = { idle: "", running: "Running", waiting: "Needs you", failed: "Failed" };
-const VERB = { read: ["Reading", "Read"], change: ["Changing", "Changed"], command: ["Running", "Ran"], background: ["Running", "Ran"], stop: ["Stopping", "Stopped"], watch: ["Watching", "Watching"], helper: ["Delegating", "Delegated"], "search-web": ["Searching", "Searched"], page: ["Opening", "Opened"] };
+const VERB = { read: ["Reading", "Read"], change: ["Changing", "Changed"], command: ["Running", "Ran"], background: ["Running", "Ran"], stop: ["Stopping", "Stopped"], watch: ["Watching", "Watching"], helper: ["Delegating", "Delegated"], "search-web": ["Searching", "Searched"], page: ["Opening", "Opened"], browser: ["Working in Chrome", "Worked in Chrome"] };
 
 function el(tag, className, text) {
   const n = document.createElement(tag);
@@ -173,7 +179,7 @@ const PATHS = {
   alert: '<path d="M12 4L2.5 20h19z"/><path d="M12 10v4M12 17h.01"/>',
   chev: '<path d="M9 6l6 6-6 6"/>',
 };
-const KIND_ICON = { read: "file", change: "pencil", command: "term", background: "term", stop: "square", watch: "eye", helper: "users", "search-web": "search", page: "globe", compact: "layers" };
+const KIND_ICON = { read: "file", change: "pencil", command: "term", background: "term", stop: "square", watch: "eye", helper: "users", "search-web": "search", page: "globe", browser: "globe", compact: "layers" };
 
 function glyph(name) {
   const n = document.createElementNS("http://www.w3.org/2000/svg", "svg");
@@ -365,7 +371,7 @@ function updateThinking(n, item, live) {
   if (thought.textContent !== item.text.trim()) thought.textContent = item.text.trim();
 }
 
-const ASK = { "mcp-setup": "Allow this MCP setup?", mcp: "Allow this MCP tool call?", read: "Allow reading outside the folder?", change: "Allow changing something outside the folder?", site: "Allow this site?", command: "Run this command?", background: "Run this in the background?", "auto-pause": "Continue after three Auto mode refusals?" };
+const ASK = { "mcp-setup": "Allow this MCP setup?", mcp: "Allow this MCP tool call?", read: "Allow reading outside the folder?", change: "Allow changing something outside the folder?", site: "Allow this site?", "browser-site": "Work on this site in Chrome?", "browser-step": "Allow this step in Chrome?", command: "Run this command?", background: "Run this in the background?", "auto-pause": "Continue after three Auto mode refusals?" };
 const ANSWER = { allowed: "Allowed", always: "Always allowed", refused: "Refused", lapsed: "Not answered", answered: "" };
 
 // An approval or a question in the timeline: one waiting line while it is docked on the composer,
@@ -524,7 +530,7 @@ function fillOutput(n, item) {
     body.dataset.view = "lines";
     body.style.setProperty("--from", from - 1);
     body.replaceChildren(...lines.map((line) => el("span", "line", line || " ")));
-  } else if (item.kind === "page" && item.link) {
+  } else if ((item.kind === "page" || item.kind === "browser") && item.link) {
     how.textContent = item.link;
     out.copyText = item.output;
     body.dataset.view = "page";
@@ -1019,6 +1025,13 @@ function drawComposer() {
   $("web").hidden = !model?.web;
   $("web").setAttribute("aria-checked", String(s.web !== false));
   $("web").textContent = s.web === false ? "Turn web access on" : "Turn web access off";
+  // Browser use (S-34): on or off for this session, or the one step that is missing.
+  $("browser").hidden = !model?.web || !chrome;
+  const ready = chrome?.loaded === true;
+  $("browser").setAttribute("role", ready ? "menuitemcheckbox" : "menuitem");
+  if (ready) $("browser").setAttribute("aria-checked", String(s.browser !== false));
+  else $("browser").removeAttribute("aria-checked");
+  $("browser").textContent = !ready ? "Connect Chrome" : s.browser === false ? "Turn browser on" : "Turn browser off";
   // Auto mode chip: one click turns it on or off for this session (S-19).
   $("auto").hidden = !model?.auto;
   $("auto").setAttribute("aria-pressed", String(s.auto === true));
@@ -1360,6 +1373,15 @@ $("effort").addEventListener("change", () => store.setEffort(store.selected.id, 
 $("rename").addEventListener("click", startRename);
 $("plan-open").addEventListener("click", openPlan);
 $("mute").addEventListener("click", () => store.setMuted(store.selected.id, !store.selected.muted));
+$("browser").addEventListener("click", () => {
+  if (chrome.loaded) return store.setBrowser(store.selected.id, store.selected.browser === false);
+  $("chrome-note").hidden = true;
+  $("chrome").showModal();
+});
+$("chrome-folder").addEventListener("click", () => invoke("reveal", { folder: chrome.dir }).catch((e) => {
+  $("chrome-note").textContent = `The folder could not be shown. ${e}`;
+  $("chrome-note").hidden = false;
+}));
 $("web").addEventListener("click", () => store.setWeb(store.selected.id, store.selected.web === false));
 $("auto").addEventListener("click", () => store.setAuto(store.selected.id, !store.selected.auto));
 $("name").addEventListener("keydown", (e) => {

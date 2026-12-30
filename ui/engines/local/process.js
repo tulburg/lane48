@@ -12,7 +12,7 @@
 
 import { scrub } from "./env.js";
 import { createInterface } from "node:readline";
-import { join } from "node:path";
+import { dirname, join } from "node:path";
 import { createHelpers, runTurn } from "./agent.js";
 import { createMcp } from "./mcp.js";
 import { createSkills } from "./skills.js";
@@ -21,6 +21,9 @@ import { allServers, runtime } from "./runtime.js";
 import { createLoading } from "./loading.js";
 import { writeTitle } from "./title.js";
 import { sandbox } from "./sandbox.js";
+import { createBrowser, UNCONNECTED } from "./browser/browser.js";
+import { createLink, prepare } from "./browser/link.js";
+import { existsSync, writeFileSync } from "node:fs";
 
 // Another agent's identity and credentials never reach what this process starts (S-32).
 scrub();
@@ -36,6 +39,24 @@ const mcpCalls = new Map();
 const mcpSettings = { list: () => mcp.list(), save: (entry) => mcp.save(entry), enable: (entry) => mcp.enable(entry), remove: (entry) => mcp.remove(entry), test: (entry) => mcp.test(entry) };
 const skills = createSkills(process.env.LANE48_DATA_DIR && join(process.env.LANE48_DATA_DIR, "skills"));
 const skillSettings = { list: () => skills.list(), install: (entry) => skills.install(entry), enable: (entry) => skills.enable(entry), remove: (entry) => skills.remove(entry) };
+
+// Your Chrome, through Lane48's extension (S-34). The folder you load in Chrome is written on every
+// start, so an update of Lane48 reaches the extension too. `loaded` once it has ever connected.
+const chrome = { dir: null, link: null, use: null, seen: null, get loaded() { return Boolean(this.seen && existsSync(this.seen)); } };
+if (process.env.LANE48_DATA_DIR) {
+  chrome.dir = join(process.env.LANE48_DATA_DIR, "Chrome", "Lane48");
+  chrome.seen = join(process.env.LANE48_DATA_DIR, "chrome-connected");
+  prepare(chrome.dir).then((settings) => {
+    chrome.link = createLink(settings, (m) => {
+      chrome.use.onEvent(m);
+      if (m.event === "here" && !chrome.loaded) writeFileSync(chrome.seen, "");
+      if (m.event === "here" || m.event === "gone") write({ browser: chromeState() });
+    });
+    chrome.use = createBrowser({ link: chrome.link, allowed: sandbox().allowed });
+    write({ browser: chromeState() });
+  }, (e) => console.error(`Chrome could not be prepared: ${e.message}`));
+}
+const chromeState = () => ({ connected: chrome.link?.connected === true, loaded: chrome.loaded, dir: chrome.dir && dirname(chrome.dir) });
 
 // What you always allow in a folder (S-33).
 const allowedSettings = { list: () => sandbox().allowed.list(), remove: (entry) => sandbox().allowed.remove(entry) };
@@ -71,6 +92,7 @@ async function turn(id, input) {
       emit({ type: "approval", id: approval, kind, label, helper, reason, preview, ...(options && { options }), ...(always && { always }) });
     });
   let error;
+  let browser = null;
   try {
     const r = await runtime(undefined, { model: input.model });
     emit = loads.begin(r, emit);
@@ -83,11 +105,15 @@ async function turn(id, input) {
     };
     const skill = input.skill ? await skills.selected(input.skill) : null;
     const mcpTools = await mcp.tools(t.stop.signal, input.folder).catch(() => new Map());
-    await runTurn({ ...input, runtime: r, signal: t.stop.signal, approve, recover, reconnect, background, helpers, mcp, mcpTools, mcpCalls, skill }, emit);
+    if (input.browser && chrome.use) browser = chrome.loaded
+      ? chrome.use.forTurn({ session: input.session, folder: input.folder, said: input.messages.filter((m) => m.role === "user").map((m) => m.text ?? "") })
+      : { tools: [], guidance: UNCONNECTED, has: () => false };
+    await runTurn({ ...input, browser, runtime: r, signal: t.stop.signal, approve, recover, reconnect, background, helpers, mcp, mcpTools, mcpCalls, skill }, emit);
   } catch (e) {
     error = e.message || String(e);
   }
   over.abort();
+  browser?.end?.();
   emit.done?.();
   turns.delete(id);
   write({ turn: id, end: true, error });
@@ -131,12 +157,13 @@ input.on("line", (line) => {
   else if (m.type === "mcp-settings" && Object.hasOwn(mcpSettings, m.action)) reply(m.id, () => mcpSettings[m.action](m.entry));
   else if (m.type === "skill-settings" && Object.hasOwn(skillSettings, m.action)) reply(m.id, () => skillSettings[m.action](m.entry));
   else if (m.type === "allowed-settings" && Object.hasOwn(allowedSettings, m.action)) reply(m.id, async () => allowedSettings[m.action](m.entry));
+  else if (m.type === "browser") reply(m.id, async () => chromeState());
   else if (m.type === "turn") turn(m.turn, m.input);
   else if (m.type === "stop") t?.stop.abort();
   else if (m.type === "background-stop") background.stop(m.id).catch(() => {});
   else if (m.type === "helper-stop") helpers.stop(m.id);
   else if (m.type === "mcp-stop") mcpCalls.get(m.id)?.abort();
-  else if (m.type === "session-gone") background.stopAll(m.session), sandbox().close(m.session);
+  else if (m.type === "session-gone") background.stopAll(m.session), sandbox().close(m.session), chrome.use?.sessionGone(m.session).catch(() => {});
   else if (m.type === "answer") {
     t?.answers.get(m.approval)?.(typeof m.allowed === "string" ? m.allowed : m.allowed?.always === true ? { always: true } : m.allowed === true);
     t?.answers.delete(m.approval);
@@ -147,6 +174,7 @@ input.on("line", (line) => {
 input.on("close", async () => {
   for (const t of turns.values()) t.stop.abort();
   mcp.close();
+  chrome.link?.close();
   sandbox().closeAll();
   // Background processes stop with Lane48 (D-13 A); the watchdogs catch any that outlive this.
   await Promise.race([Promise.all([...allServers().map((s) => s.stop()), background.stopAll()]), new Promise((r) => setTimeout(r, 1800))]);

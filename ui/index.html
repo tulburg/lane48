@@ -40,6 +40,7 @@
           <button type="button" class="body-6" role="menuitem" id="plan-open">Schedule a message</button>
           <button type="button" class="body-6" role="menuitem" id="text-open">Text this session</button>
           <button type="button" class="body-6" role="menuitemcheckbox" id="web" hidden>Web access</button>
+          <button type="button" class="body-6" role="menuitemcheckbox" id="browser" hidden></button>
           <button type="button" class="body-6" role="menuitem" id="mute"></button>
           <button type="button" class="body-6" role="menuitem" id="rename">Rename</button>
           <button type="button" class="body-6 danger" role="menuitem" id="delete">Delete</button>
@@ -244,6 +245,15 @@
     <dialog id="find" class="find" aria-label="Search">
       <input class="body-5" id="find-q" type="search" autocomplete="off" spellcheck="false" role="combobox" aria-controls="find-results" aria-expanded="true" />
       <ul class="found" id="find-results" role="listbox" aria-label="Results"></ul>
+    </dialog>
+    <dialog id="chrome" aria-labelledby="chrome-title">
+      <h2 class="title-3" id="chrome-title">Connect Chrome</h2>
+      <p class="body-6 muted">In Chrome, open chrome://extensions and turn on Developer mode. Then drag the Lane48 folder onto that page.</p>
+      <p class="caption-4" id="chrome-note" role="status" hidden></p>
+      <form method="dialog">
+        <button class="quiet button-sm" value="close">Close</button>
+        <button type="button" class="send button-sm" id="chrome-folder">Show the folder</button>
+      </form>
     </dialog>
     <dialog id="sure" aria-labelledby="sure-title">
       <h2 class="title-3" id="sure-title"></h2>

@@ -21,7 +21,8 @@ const home = homedir();
 // Reached without asking (D-34): the package registries.
 export const REGISTRIES = ["registry.npmjs.org", "pypi.org", "files.pythonhosted.org", "crates.io", "index.crates.io", "static.crates.io"];
 
-export const secretPaths = [".ssh", ".gnupg", ".config", ".aws", "Library/Keychains", "Library/LaunchAgents"].map((path) => resolve(home, path));
+export const secretPaths = [".ssh", ".gnupg", ".config", ".aws", "Library/Keychains", "Library/LaunchAgents"].map((path) => resolve(home, path))
+  .concat(process.env.LANE48_DATA_DIR ? join(process.env.LANE48_DATA_DIR, "Chrome") : []); // holds the key to your browser (S-34)
 export const profiles = [".zshrc", ".zprofile", ".zshenv", ".bashrc", ".bash_profile", ".profile", ".gitconfig", ".npmrc"].map((path) => resolve(home, path));
 const systemPaths = ["/System", "/private/etc", "/Library/LaunchAgents", "/Library/LaunchDaemons"];
 const SHARED_TEMP = "/private/tmp";
